@@ -3,7 +3,16 @@ import uuid
 from fastapi import HTTPException, status
 
 from app.models.user import User
-from app.schemas.admin import AddHRRequest, AddHRResponse, HRListResponse, HRItem
+from app.schemas.admin import (
+    AddHRRequest,
+    AddHRResponse,
+    AddEmployeeRequest,
+    AddEmployeeResponse,
+    HRListResponse,
+    HRItem,
+    EmployeeListResponse,
+    EmployeeItem,
+)
 from app.services.admin_service import AdminService
 
 
@@ -16,8 +25,28 @@ class AdminController:
             result = await self.admin_service.add_hr(
                 company_id=admin.company_id,
                 username=request.username,
+                full_name=request.full_name,
+                designation=request.designation,
+                date_of_joining=request.date_of_joining,
             )
             return AddHRResponse(**result)
+        except ValueError as e:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=str(e),
+            )
+
+    async def add_employee(self, request: AddEmployeeRequest, admin: User) -> AddEmployeeResponse:
+        try:
+            result = await self.admin_service.add_employee(
+                company_id=admin.company_id,
+                username=request.username,
+                full_name=request.full_name,
+                designation=request.designation,
+                date_of_joining=request.date_of_joining,
+                skillset=request.skillset,
+            )
+            return AddEmployeeResponse(**result)
         except ValueError as e:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -27,6 +56,10 @@ class AdminController:
     async def list_hrs(self, admin: User) -> HRListResponse:
         hrs = await self.admin_service.list_hrs(company_id=admin.company_id)
         return HRListResponse(hr_list=[HRItem(**h) for h in hrs])
+
+    async def list_employees(self, admin: User) -> EmployeeListResponse:
+        employees = await self.admin_service.list_employees(company_id=admin.company_id)
+        return EmployeeListResponse(employees=[EmployeeItem(**e) for e in employees])
 
     async def remove_hr(self, hr_id: uuid.UUID, admin: User) -> dict:
         try:

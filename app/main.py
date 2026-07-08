@@ -8,6 +8,8 @@ from app.core.config import settings
 from app.core.logging import logger
 from app.routers.auth_router import router as auth_router
 from app.routers.admin_router import router as admin_router
+from app.routers.cycle_router import router as cycle_router
+from app.routers.appraisal_router import router as appraisal_router
 
 
 @asynccontextmanager
@@ -49,6 +51,8 @@ app.add_middleware(
 
 app.include_router(auth_router)
 app.include_router(admin_router)
+app.include_router(cycle_router)
+app.include_router(appraisal_router)
 
 
 @app.get("/health")

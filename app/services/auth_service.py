@@ -36,6 +36,7 @@ class AuthService:
         return {
             "access_token": token,
             "token_type": "bearer",
+            "user_id": str(admin_user.id),
             "role": admin_user.role,
             "username": admin_user.username,
             "company_name": company.name,
@@ -59,6 +60,7 @@ class AuthService:
         return {
             "access_token": token,
             "token_type": "bearer",
+            "user_id": str(user.id),
             "role": user.role,
             "username": user.username,
             "company_name": company.name,

@@ -7,7 +7,10 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.core.config import settings
 from app.core.database import Base
-from app.models import Company, User  # noqa: F401 — ensure models are registered
+from app.models import (  # noqa: F401 — ensure models are registered
+    Company, User, AppraisalCycle, AppraisalParticipant,
+    SelfAppraisal, PerformanceRating, DevelopmentPlan, AdditionalRemark,
+)
 
 config = context.config
 config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)

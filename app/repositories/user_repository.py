@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import select, delete
+from sqlalchemy import select, delete, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.user import User
@@ -13,6 +13,15 @@ class UserRepository:
 
     async def find_by_id(self, user_id: uuid.UUID) -> User | None:
         result = await self.db.execute(select(User).where(User.id == user_id))
+        return result.scalar_one_or_none()
+
+    async def find_by_employee_id(self, company_id: uuid.UUID, employee_id: str) -> User | None:
+        result = await self.db.execute(
+            select(User).where(
+                User.company_id == company_id,
+                User.employee_id == employee_id,
+            )
+        )
         return result.scalar_one_or_none()
 
     async def find_by_company_and_username(
@@ -47,18 +56,50 @@ class UserRepository:
         )
         return list(result.scalars().all())
 
+    async def find_all_by_company(self, company_id: uuid.UUID) -> list[User]:
+        result = await self.db.execute(
+            select(User).where(User.company_id == company_id)
+        )
+        return list(result.scalars().all())
+
+    async def generate_next_employee_id(self, company_id: uuid.UUID) -> str:
+        result = await self.db.execute(
+            select(func.max(User.employee_id)).where(User.company_id == company_id)
+        )
+        max_id = result.scalar_one_or_none()
+        if max_id and max_id.startswith("E-"):
+            try:
+                num = int(max_id.split("-")[1]) + 1
+            except (ValueError, IndexError):
+                num = 1
+        else:
+            num = 1
+        return f"E-{num:03d}"
+
     async def create(
         self,
         company_id: uuid.UUID,
         username: str,
         password_hash: str,
         role: str,
+        employee_id: str | None = None,
+        full_name: str = "",
+        designation: str = "",
+        date_of_joining=None,
+        skillset: str | None = None,
     ) -> User:
+        if not employee_id:
+            employee_id = await self.generate_next_employee_id(company_id)
         user = User(
             company_id=company_id,
             username=username,
             password_hash=password_hash,
             role=role,
+            employee_id=employee_id,
+            full_name=full_name,
+            designation=designation,
+            date_of_joining=date_of_joining,
+            skillset=skillset,
         )
         self.db.add(user)
         await self.db.flush()

@@ -1,4 +1,5 @@
 import uuid
+from datetime import date
 
 from app.core.logging import logger
 from app.core.security import hash_password, generate_random_password
@@ -9,7 +10,14 @@ class AdminService:
     def __init__(self, user_repo: UserRepository):
         self.user_repo = user_repo
 
-    async def add_hr(self, company_id: uuid.UUID, username: str) -> dict:
+    async def add_hr(
+        self,
+        company_id: uuid.UUID,
+        username: str,
+        full_name: str = "",
+        designation: str = "",
+        date_of_joining: date | None = None,
+    ) -> dict:
         existing = await self.user_repo.find_by_company_and_username(company_id, username)
         if existing:
             raise ValueError("Username already exists in this company")
@@ -20,6 +28,9 @@ class AdminService:
             username=username,
             password_hash=hash_password(plain_password),
             role="hr",
+            full_name=full_name,
+            designation=designation,
+            date_of_joining=date_of_joining,
         )
         await self.user_repo.commit()
 
@@ -27,8 +38,44 @@ class AdminService:
         return {
             "id": str(hr_user.id),
             "username": hr_user.username,
+            "employee_id": hr_user.employee_id,
             "generated_password": plain_password,
             "message": "Share this password with the HR. It will not be shown again.",
+        }
+
+    async def add_employee(
+        self,
+        company_id: uuid.UUID,
+        username: str,
+        full_name: str,
+        designation: str,
+        date_of_joining: date | None = None,
+        skillset: str | None = None,
+    ) -> dict:
+        existing = await self.user_repo.find_by_company_and_username(company_id, username)
+        if existing:
+            raise ValueError("Username already exists in this company")
+
+        plain_password = generate_random_password()
+        employee = await self.user_repo.create(
+            company_id=company_id,
+            username=username,
+            password_hash=hash_password(plain_password),
+            role="employee",
+            full_name=full_name,
+            designation=designation,
+            date_of_joining=date_of_joining,
+            skillset=skillset,
+        )
+        await self.user_repo.commit()
+
+        logger.info("Employee created: %s (company: %s)", username, company_id)
+        return {
+            "id": str(employee.id),
+            "username": employee.username,
+            "employee_id": employee.employee_id,
+            "generated_password": plain_password,
+            "message": "Share this password with the employee. It will not be shown again.",
         }
 
     async def list_hrs(self, company_id: uuid.UUID) -> list[dict]:
@@ -37,9 +84,26 @@ class AdminService:
             {
                 "id": str(u.id),
                 "username": u.username,
+                "employee_id": u.employee_id,
+                "full_name": u.full_name,
                 "created_at": u.created_at.isoformat(),
             }
             for u in hr_users
+        ]
+
+    async def list_employees(self, company_id: uuid.UUID) -> list[dict]:
+        all_users = await self.user_repo.find_all_by_company(company_id)
+        return [
+            {
+                "id": str(u.id),
+                "username": u.username,
+                "employee_id": u.employee_id,
+                "full_name": u.full_name,
+                "designation": u.designation,
+                "role": u.role,
+                "created_at": u.created_at.isoformat(),
+            }
+            for u in all_users
         ]
 
     async def remove_hr(self, company_id: uuid.UUID, hr_id: uuid.UUID) -> None:

@@ -19,13 +19,3 @@ class TokenResponse(BaseModel):
     role: str
     username: str
     company_name: str
-
-
-class AddHRRequest(BaseModel):
-    username: str
-
-
-class AddHRResponse(BaseModel):
-    username: str
-    generated_password: str
-    message: str = "Share this password with the HR. It will not be shown again."

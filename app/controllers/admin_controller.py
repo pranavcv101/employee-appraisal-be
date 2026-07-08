@@ -1,0 +1,47 @@
+import uuid
+
+from fastapi import HTTPException, status
+
+from app.models.user import User
+from app.schemas.admin import AddHRRequest, AddHRResponse, HRListResponse, HRItem
+from app.services.admin_service import AdminService
+
+
+class AdminController:
+    def __init__(self, admin_service: AdminService):
+        self.admin_service = admin_service
+
+    async def add_hr(self, request: AddHRRequest, admin: User) -> AddHRResponse:
+        try:
+            result = await self.admin_service.add_hr(
+                company_id=admin.company_id,
+                username=request.username,
+            )
+            return AddHRResponse(**result)
+        except ValueError as e:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=str(e),
+            )
+
+    async def list_hrs(self, admin: User) -> HRListResponse:
+        hrs = await self.admin_service.list_hrs(company_id=admin.company_id)
+        return HRListResponse(hr_list=[HRItem(**h) for h in hrs])
+
+    async def remove_hr(self, hr_id: uuid.UUID, admin: User) -> dict:
+        try:
+            await self.admin_service.remove_hr(
+                company_id=admin.company_id,
+                hr_id=hr_id,
+            )
+            return {"message": "HR removed successfully"}
+        except ValueError as e:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=str(e),
+            )
+        except PermissionError as e:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=str(e),
+            )

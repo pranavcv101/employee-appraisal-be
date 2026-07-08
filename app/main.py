@@ -1,14 +1,42 @@
+import subprocess
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
-from app.api.auth import router as auth_router
-from app.api.admin import router as admin_router
+from app.core.logging import logger
+from app.routers.auth_router import router as auth_router
+from app.routers.admin_router import router as admin_router
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    logger.info("Starting Appraisal Management System backend...")
+    run_migrations()
+    logger.info("Backend ready - accepting requests")
+    yield
+    logger.info("Shutting down backend...")
+
+
+def run_migrations():
+    logger.info("Running database migrations...")
+    result = subprocess.run(
+        ["alembic", "upgrade", "head"],
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        logger.error("Migration failed: %s", result.stderr)
+        raise RuntimeError(f"Database migration failed: {result.stderr}")
+    logger.info("Database migrations complete")
+
 
 app = FastAPI(
     title="Appraisal Management System",
     version="0.1.0",
     description="Backend API for managing company appraisals",
+    lifespan=lifespan,
 )
 
 app.add_middleware(

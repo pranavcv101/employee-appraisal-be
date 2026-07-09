@@ -68,3 +68,36 @@ async def test_login_with_wrong_password(client: AsyncClient):
         "password": "wrongpass",
     })
     assert res.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_login_with_employee_id(client: AsyncClient, admin_headers: dict, registered_admin: dict):
+    add_res = await client.post(
+        "/api/admin/add-employee",
+        json={
+            "username": "emp.login",
+            "full_name": "Login Employee",
+            "designation": "Developer",
+        },
+        headers=admin_headers,
+    )
+    assert add_res.status_code == 201
+    employee = add_res.json()
+    company_name = registered_admin["company_name"]
+
+    res = await client.post("/api/auth/login", json={
+        "company_name": company_name,
+        "username": employee["employee_id"],
+        "password": employee["generated_password"],
+    })
+    assert res.status_code == 200
+    data = res.json()
+    assert data["username"] == "emp.login"
+    assert data["role"] == "employee"
+
+    res_lower = await client.post("/api/auth/login", json={
+        "company_name": company_name,
+        "username": employee["employee_id"].lower(),
+        "password": employee["generated_password"],
+    })
+    assert res_lower.status_code == 200

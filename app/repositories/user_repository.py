@@ -45,6 +45,24 @@ class UserRepository:
         )
         return result.scalar_one_or_none()
 
+    async def find_by_company_name_and_username_or_employee_id(
+        self, company_name: str, identifier: str
+    ) -> User | None:
+        user = await self.find_by_company_name_and_username(company_name, identifier)
+        if user:
+            return user
+
+        normalized = identifier.strip().upper()
+        result = await self.db.execute(
+            select(User)
+            .join(Company)
+            .where(
+                Company.name == company_name,
+                func.upper(User.employee_id) == normalized,
+            )
+        )
+        return result.scalar_one_or_none()
+
     async def find_all_by_company_and_role(
         self, company_id: uuid.UUID, role: str
     ) -> list[User]:

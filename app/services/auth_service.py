@@ -45,7 +45,7 @@ class AuthService:
     async def login(
         self, company_name: str, username: str, password: str
     ) -> dict:
-        user = await self.user_repo.find_by_company_name_and_username(
+        user = await self.user_repo.find_by_company_name_and_username_or_employee_id(
             company_name, username
         )
 
@@ -55,7 +55,13 @@ class AuthService:
 
         company = await self.company_repo.find_by_name(company_name)
         token = create_access_token(data={"sub": str(user.id), "role": user.role})
-        logger.info("User logged in: %s@%s (role: %s)", username, company_name, user.role)
+        logger.info(
+            "User logged in: %s (%s)@%s (role: %s)",
+            user.username,
+            user.employee_id,
+            company_name,
+            user.role,
+        )
 
         return {
             "access_token": token,

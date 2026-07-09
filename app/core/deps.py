@@ -14,6 +14,7 @@ async def get_current_user(
     token: str = Depends(oauth2_scheme),
     db: AsyncSession = Depends(get_db),
 ) -> User:
+    """Resolve the authenticated user from the Bearer token."""
     payload = decode_access_token(token)
     if payload is None:
         raise HTTPException(
@@ -42,6 +43,7 @@ async def get_current_user(
 
 
 async def require_admin(current_user: User = Depends(get_current_user)) -> User:
+    """Allow only admin role."""
     if current_user.role != "admin":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -51,6 +53,7 @@ async def require_admin(current_user: User = Depends(get_current_user)) -> User:
 
 
 async def require_hr(current_user: User = Depends(get_current_user)) -> User:
+    """Allow only HR role."""
     if current_user.role != "hr":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -60,6 +63,7 @@ async def require_hr(current_user: User = Depends(get_current_user)) -> User:
 
 
 def require_role(allowed_roles: list[str]):
+    """Factory for role-based access checks."""
     async def _check(current_user: User = Depends(get_current_user)) -> User:
         if current_user.role not in allowed_roles:
             raise HTTPException(

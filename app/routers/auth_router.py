@@ -12,6 +12,7 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
 def _get_controller(db: AsyncSession = Depends(get_db)) -> AuthController:
+    """Build AuthController with per-request dependencies."""
     company_repo = CompanyRepository(db)
     user_repo = UserRepository(db)
     auth_service = AuthService(company_repo, user_repo)
@@ -23,6 +24,7 @@ async def register(
     request: RegisterRequest,
     controller: AuthController = Depends(_get_controller),
 ):
+    """Register a new company and admin account."""
     return await controller.register(request)
 
 
@@ -31,4 +33,5 @@ async def login(
     request: LoginRequest,
     controller: AuthController = Depends(_get_controller),
 ):
+    """Sign in with company name, username or employee ID, and password."""
     return await controller.login(request)

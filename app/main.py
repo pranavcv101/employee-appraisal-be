@@ -14,6 +14,7 @@ from app.routers.appraisal_router import router as appraisal_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """Run migrations on startup, log shutdown."""
     logger.info("Starting Appraisal Management System backend...")
     run_migrations()
     logger.info("Backend ready - accepting requests")
@@ -22,6 +23,7 @@ async def lifespan(app: FastAPI):
 
 
 def run_migrations():
+    """Apply Alembic migrations to head."""
     logger.info("Running database migrations...")
     result = subprocess.run(
         ["alembic", "upgrade", "head"],
@@ -57,4 +59,5 @@ app.include_router(appraisal_router)
 
 @app.get("/health")
 async def health_check():
+    """Liveness probe."""
     return {"status": "healthy"}

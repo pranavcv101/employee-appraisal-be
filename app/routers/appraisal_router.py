@@ -22,6 +22,7 @@ async def get_my_appraisals(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    """List the current user's appraisals."""
     controller = AppraisalController(db)
     return await controller.get_my_appraisals(current_user)
 
@@ -32,6 +33,7 @@ async def get_appraisal_details(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    """Get full details for one appraisal."""
     controller = AppraisalController(db)
     return await controller.get_appraisal_details(participant_id, current_user)
 
@@ -43,6 +45,7 @@ async def submit_self_appraisal(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    """Submit the self-appraisal form (section 1)."""
     controller = AppraisalController(db)
     return await controller.submit_self_appraisal(participant_id, request, current_user)
 
@@ -52,6 +55,7 @@ async def get_reviews(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    """List appraisals pending lead review."""
     controller = AppraisalController(db)
     return await controller.get_reviews(current_user)
 
@@ -63,6 +67,7 @@ async def submit_performance_rating(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    """Submit lead performance ratings (section 2)."""
     controller = AppraisalController(db)
     return await controller.submit_performance_rating(participant_id, request, current_user)
 
@@ -72,6 +77,7 @@ async def get_meetings(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    """List scheduled meetings for the current user."""
     controller = AppraisalController(db)
     return await controller.get_meetings(current_user)
 
@@ -83,5 +89,6 @@ async def complete_meeting(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    """Complete meeting with IDP and remarks (sections 3–4)."""
     controller = AppraisalController(db)
     return await controller.complete_meeting(participant_id, request, current_user)

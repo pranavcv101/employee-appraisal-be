@@ -28,6 +28,7 @@ router = APIRouter(prefix="/api/hr", tags=["HR"])
 
 
 def _get_hr_controller(db: AsyncSession = Depends(get_db)) -> HRController:
+    """Build HRController with per-request dependencies."""
     user_repo = UserRepository(db)
     admin_service = AdminService(user_repo)
     cycle_repo = CycleRepository(db)
@@ -39,6 +40,7 @@ async def list_employees(
     current_user: User = Depends(require_role(["hr", "admin"])),
     controller: HRController = Depends(_get_hr_controller),
 ):
+    """List all users in the company."""
     return await controller.list_employees(current_user)
 
 
@@ -48,6 +50,7 @@ async def add_employee(
     current_user: User = Depends(require_role(["hr", "admin"])),
     controller: HRController = Depends(_get_hr_controller),
 ):
+    """Add a new employee to the company."""
     return await controller.add_employee(request, current_user)
 
 
@@ -57,6 +60,7 @@ async def get_employee_detail(
     current_user: User = Depends(require_role(["hr", "admin"])),
     controller: HRController = Depends(_get_hr_controller),
 ):
+    """Get employee profile and appraisal history."""
     return await controller.get_employee_detail(employee_id, current_user)
 
 
@@ -66,6 +70,7 @@ async def remove_employee(
     current_user: User = Depends(require_role(["hr", "admin"])),
     controller: HRController = Depends(_get_hr_controller),
 ):
+    """Remove an employee from the company."""
     return await controller.remove_employee(employee_id, current_user)
 
 
@@ -75,6 +80,7 @@ async def create_cycle(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_role(["hr", "admin"])),
 ):
+    """Create a new appraisal cycle."""
     controller = CycleController(db)
     return await controller.create_cycle(request, current_user)
 
@@ -84,6 +90,7 @@ async def list_cycles(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_role(["hr", "admin"])),
 ):
+    """List appraisal cycles for the company."""
     controller = CycleController(db)
     return await controller.list_cycles(current_user)
 
@@ -95,6 +102,7 @@ async def add_participants(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_role(["hr", "admin"])),
 ):
+    """Add employees to an appraisal cycle."""
     controller = CycleController(db)
     return await controller.add_participants(cycle_id, request, current_user)
 
@@ -105,6 +113,7 @@ async def start_cycle(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_role(["hr", "admin"])),
 ):
+    """Start a draft appraisal cycle."""
     controller = CycleController(db)
     return await controller.start_cycle(cycle_id, current_user)
 
@@ -115,6 +124,7 @@ async def list_participants(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_role(["hr", "admin"])),
 ):
+    """List participants in a cycle."""
     controller = CycleController(db)
     return await controller.list_participants(cycle_id, current_user)
 
@@ -125,6 +135,7 @@ async def proceed_participant(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_role(["hr", "admin"])),
 ):
+    """Advance participant to lead review after HR approval."""
     controller = CycleController(db)
     return await controller.proceed(participant_id, current_user)
 
@@ -136,5 +147,6 @@ async def schedule_meeting(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_role(["hr", "admin"])),
 ):
+    """Schedule an IDP meeting for a participant."""
     controller = CycleController(db)
     return await controller.schedule_meeting(participant_id, request, current_user)

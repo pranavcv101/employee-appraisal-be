@@ -59,6 +59,7 @@ PASSWORD = hash_password("mmmm")
 
 
 async def wipe_all(session: AsyncSession):
+    """Delete all rows from every table (development seeding only)."""
     await session.execute(text("DELETE FROM additional_remarks"))
     await session.execute(text("DELETE FROM development_plans"))
     await session.execute(text("DELETE FROM performance_ratings"))
@@ -72,6 +73,7 @@ async def wipe_all(session: AsyncSession):
 
 
 async def seed():
+    """Reset database and insert demo company, users, and appraisal cycles."""
     async with AsyncSessionLocal() as session:
         await wipe_all(session)
 

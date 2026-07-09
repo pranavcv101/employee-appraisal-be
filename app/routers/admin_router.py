@@ -22,6 +22,7 @@ router = APIRouter(prefix="/api/admin", tags=["admin"])
 
 
 def _get_controller(db: AsyncSession = Depends(get_db)) -> AdminController:
+    """Build AdminController with per-request dependencies."""
     user_repo = UserRepository(db)
     admin_service = AdminService(user_repo)
     return AdminController(admin_service)
@@ -33,6 +34,7 @@ async def add_hr(
     admin: User = Depends(require_admin),
     controller: AdminController = Depends(_get_controller),
 ):
+    """Add an HR user to the company."""
     return await controller.add_hr(request, admin)
 
 
@@ -42,6 +44,7 @@ async def add_employee(
     admin: User = Depends(require_admin),
     controller: AdminController = Depends(_get_controller),
 ):
+    """Add an employee to the company."""
     return await controller.add_employee(request, admin)
 
 
@@ -50,6 +53,7 @@ async def list_hrs(
     admin: User = Depends(require_admin),
     controller: AdminController = Depends(_get_controller),
 ):
+    """List all HR users in the company."""
     return await controller.list_hrs(admin)
 
 
@@ -58,6 +62,7 @@ async def list_employees(
     admin: User = Depends(require_admin),
     controller: AdminController = Depends(_get_controller),
 ):
+    """List all users in the company."""
     return await controller.list_employees(admin)
 
 
@@ -67,4 +72,5 @@ async def remove_hr(
     admin: User = Depends(require_admin),
     controller: AdminController = Depends(_get_controller),
 ):
+    """Remove an HR user from the company."""
     return await controller.remove_hr(hr_id, admin)

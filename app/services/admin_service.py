@@ -7,6 +7,8 @@ from app.repositories.user_repository import UserRepository
 
 
 class AdminService:
+    """Admin and HR user management for a company."""
+
     def __init__(self, user_repo: UserRepository):
         self.user_repo = user_repo
 
@@ -18,6 +20,7 @@ class AdminService:
         designation: str = "",
         date_of_joining: date | None = None,
     ) -> dict:
+        """Create an HR user with a one-time generated password."""
         existing = await self.user_repo.find_by_company_and_username(company_id, username)
         if existing:
             raise ValueError("Username already exists in this company")
@@ -52,6 +55,7 @@ class AdminService:
         date_of_joining: date | None = None,
         skillset: str | None = None,
     ) -> dict:
+        """Create an employee with a one-time generated password."""
         existing = await self.user_repo.find_by_company_and_username(company_id, username)
         if existing:
             raise ValueError("Username already exists in this company")
@@ -79,6 +83,7 @@ class AdminService:
         }
 
     async def list_hrs(self, company_id: uuid.UUID) -> list[dict]:
+        """List HR users in a company."""
         hr_users = await self.user_repo.find_all_by_company_and_role(company_id, "hr")
         return [
             {
@@ -92,6 +97,7 @@ class AdminService:
         ]
 
     async def list_employees(self, company_id: uuid.UUID) -> list[dict]:
+        """List all users in a company."""
         all_users = await self.user_repo.find_all_by_company(company_id)
         return [
             {
@@ -107,6 +113,7 @@ class AdminService:
         ]
 
     async def get_employee_detail(self, company_id: uuid.UUID, user_id: uuid.UUID) -> dict:
+        """Return profile fields for a user in the company."""
         user = await self.user_repo.find_by_id(user_id)
         if user is None or user.company_id != company_id:
             raise ValueError("Employee not found")
@@ -123,6 +130,7 @@ class AdminService:
         }
 
     async def remove_employee(self, company_id: uuid.UUID, user_id: uuid.UUID) -> None:
+        """Remove a user; admin accounts cannot be deleted."""
         user = await self.user_repo.find_by_id(user_id)
         if user is None:
             raise ValueError("Employee not found")
@@ -136,6 +144,7 @@ class AdminService:
         logger.info("Employee removed: %s (company: %s)", user.username, company_id)
 
     async def remove_hr(self, company_id: uuid.UUID, hr_id: uuid.UUID) -> None:
+        """Remove an HR user from the company."""
         user = await self.user_repo.find_by_id(hr_id)
         if user is None:
             raise ValueError("HR user not found")

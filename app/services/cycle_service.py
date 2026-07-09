@@ -16,11 +16,14 @@ from app.schemas.cycle import (
 
 
 class CycleService:
+    """Appraisal cycle lifecycle and meeting scheduling."""
+
     def __init__(self, cycle_repo: CycleRepository, user_repo: UserRepository):
         self.cycle_repo = cycle_repo
         self.user_repo = user_repo
 
     async def create_cycle(self, request: CreateCycleRequest, current_user: User) -> CycleResponse:
+        """Create a draft appraisal cycle."""
         if current_user.role not in ("hr", "admin"):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only HR/Admin can create cycles")
 
@@ -43,6 +46,7 @@ class CycleService:
         )
 
     async def list_cycles(self, current_user: User) -> list[CycleResponse]:
+        """List appraisal cycles for the user's company."""
         cycles = await self.cycle_repo.find_all_by_company(current_user.company_id)
         return [
             CycleResponse(
@@ -59,6 +63,7 @@ class CycleService:
     async def add_participants(
         self, cycle_id: uuid.UUID, employee_ids: list[str], current_user: User
     ) -> list[ParticipantResponse]:
+        """Add employees to a cycle; skips invalid or out-of-company IDs."""
         cycle = await self.cycle_repo.find_by_id(cycle_id)
         if not cycle:
             raise HTTPException(status_code=404, detail="Cycle not found")
@@ -87,6 +92,7 @@ class CycleService:
         return participants
 
     async def start_cycle(self, cycle_id: uuid.UUID, current_user: User) -> dict:
+        """Activate a draft cycle so appraisals can begin."""
         cycle = await self.cycle_repo.find_by_id(cycle_id)
         if not cycle:
             raise HTTPException(status_code=404, detail="Cycle not found")
@@ -103,6 +109,7 @@ class CycleService:
     async def list_participants(
         self, cycle_id: uuid.UUID, current_user: User
     ) -> list[ParticipantResponse]:
+        """List participants in a cycle with lead and meeting info."""
         cycle = await self.cycle_repo.find_by_id(cycle_id)
         if not cycle:
             raise HTTPException(status_code=404, detail="Cycle not found")
@@ -135,6 +142,7 @@ class CycleService:
     async def proceed_after_review(
         self, participant_id: uuid.UUID, current_user: User
     ) -> dict:
+        """Move participant from self_appraisal_submitted to lead_reviewing."""
         participant = await self.cycle_repo.find_participant_by_id(participant_id)
         if not participant:
             raise HTTPException(status_code=404, detail="Participant not found")
@@ -152,6 +160,7 @@ class CycleService:
     async def schedule_meeting(
         self, participant_id: uuid.UUID, request: ScheduleMeetingRequest, current_user: User
     ) -> dict:
+        """Schedule IDP meeting after lead review; rejects conflicting times."""
         participant = await self.cycle_repo.find_participant_by_id(participant_id)
         if not participant:
             raise HTTPException(status_code=404, detail="Participant not found")

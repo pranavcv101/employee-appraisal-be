@@ -5,10 +5,13 @@ from app.services.auth_service import AuthService
 
 
 class AuthController:
+    """HTTP layer for authentication endpoints."""
+
     def __init__(self, auth_service: AuthService):
         self.auth_service = auth_service
 
     async def register(self, request: RegisterRequest) -> TokenResponse:
+        """Register a company and return an admin token."""
         try:
             result = await self.auth_service.register_company(
                 company_name=request.company_name,
@@ -23,6 +26,7 @@ class AuthController:
             )
 
     async def login(self, request: LoginRequest) -> TokenResponse:
+        """Authenticate and return a JWT."""
         try:
             result = await self.auth_service.login(
                 company_name=request.company_name,

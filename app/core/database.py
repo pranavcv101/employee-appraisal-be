@@ -13,10 +13,12 @@ AsyncSessionLocal = async_sessionmaker(
 
 
 class Base(DeclarativeBase):
+    """SQLAlchemy declarative base for all models."""
     pass
 
 
 async def get_db() -> AsyncSession:
+    """Yield a database session per request."""
     async with AsyncSessionLocal() as session:
         try:
             yield session

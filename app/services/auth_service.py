@@ -5,6 +5,8 @@ from app.repositories.user_repository import UserRepository
 
 
 class AuthService:
+    """Authentication and company registration logic."""
+
     def __init__(
         self,
         company_repo: CompanyRepository,
@@ -16,6 +18,7 @@ class AuthService:
     async def register_company(
         self, company_name: str, username: str, password: str
     ) -> dict:
+        """Register a company and create its admin user."""
         existing = await self.company_repo.find_by_name(company_name)
         if existing:
             logger.warning("Registration attempt for existing company: %s", company_name)
@@ -45,6 +48,7 @@ class AuthService:
     async def login(
         self, company_name: str, username: str, password: str
     ) -> dict:
+        """Authenticate by company + username or employee ID."""
         user = await self.user_repo.find_by_company_name_and_username_or_employee_id(
             company_name, username
         )

@@ -18,11 +18,14 @@ from app.schemas.appraisal import (
 
 
 class AppraisalService:
+    """Employee appraisal workflow: self-appraisal, lead review, and meetings."""
+
     def __init__(self, appraisal_repo: AppraisalRepository, user_repo: UserRepository):
         self.appraisal_repo = appraisal_repo
         self.user_repo = user_repo
 
     async def get_my_appraisals(self, current_user: User) -> list[MyAppraisalResponse]:
+        """List appraisals assigned to the current employee."""
         participants = await self.appraisal_repo.find_active_appraisals_for_employee(current_user.id)
         return [
             MyAppraisalResponse(
@@ -37,6 +40,7 @@ class AppraisalService:
         ]
 
     async def get_appraisal_details(self, participant_id: uuid.UUID, current_user: User) -> dict:
+        """Return full appraisal data for employee or assigned lead."""
         participant = await self.appraisal_repo.find_participant_with_details(participant_id)
         if not participant:
             raise HTTPException(status_code=404, detail="Appraisal not found")
@@ -95,6 +99,7 @@ class AppraisalService:
     async def submit_self_appraisal(
         self, participant_id: uuid.UUID, request: SelfAppraisalRequest, current_user: User
     ) -> dict:
+        """Submit section 1 and assign lead by employee ID."""
         participant = await self.appraisal_repo.find_participant_with_details(participant_id)
         if not participant:
             raise HTTPException(status_code=404, detail="Appraisal not found")
@@ -131,6 +136,7 @@ class AppraisalService:
         return {"message": "Self appraisal submitted", "status": "self_appraisal_submitted"}
 
     async def get_reviews(self, current_user: User) -> list[ReviewResponse]:
+        """List appraisals the current user must review as lead."""
         participants = await self.appraisal_repo.find_reviews_for_lead(current_user.id)
         return [
             ReviewResponse(
@@ -146,6 +152,7 @@ class AppraisalService:
     async def submit_performance_rating(
         self, participant_id: uuid.UUID, request: PerformanceRatingRequest, current_user: User
     ) -> dict:
+        """Submit section 2 ratings as the assigned lead."""
         participant = await self.appraisal_repo.find_participant_with_details(participant_id)
         if not participant:
             raise HTTPException(status_code=404, detail="Appraisal not found")
@@ -174,6 +181,7 @@ class AppraisalService:
         return {"message": "Performance ratings submitted", "status": "lead_reviewed"}
 
     async def get_meetings(self, current_user: User) -> list[MeetingResponse]:
+        """List scheduled meetings involving the current user."""
         participants = await self.appraisal_repo.find_meetings_for_user(current_user.id)
         return [
             MeetingResponse(
@@ -191,6 +199,7 @@ class AppraisalService:
     async def complete_meeting(
         self, participant_id: uuid.UUID, request: MeetingCompleteRequest, current_user: User
     ) -> dict:
+        """Submit IDP and remarks during meeting; marks appraisal completed."""
         participant = await self.appraisal_repo.find_participant_with_details(participant_id)
         if not participant:
             raise HTTPException(status_code=404, detail="Appraisal not found")

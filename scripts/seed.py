@@ -4,17 +4,22 @@ Run from backend/ directory: python -m scripts.seed
 """
 import asyncio
 import random
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import engine, AsyncSessionLocal
 from app.core.security import hash_password
+from app.core.constants import PERFORMANCE_CATEGORIES, IDP_CATEGORIES
 from app.models.company import Company
 from app.models.user import User
 from app.models.appraisal_cycle import AppraisalCycle
 from app.models.appraisal_participant import AppraisalParticipant
+from app.models.self_appraisal import SelfAppraisal
+from app.models.performance_rating import PerformanceRating
+from app.models.development_plan import DevelopmentPlan
+from app.models.additional_remark import AdditionalRemark
 
 DESIGNATIONS = [
     "Software Engineer", "Senior Software Engineer", "Staff Engineer",
@@ -154,7 +159,8 @@ async def seed():
         await session.flush()
         print(f"Created admin1, hr1, hr2, and {len(employees)} employees.")
 
-        # Create two appraisal cycles
+        all_users = [admin, hr1, hr2] + employees
+
         cycle1 = AppraisalCycle(
             company_id=company.id,
             name="H1 2025 Appraisal",
@@ -176,14 +182,108 @@ async def seed():
         session.add(cycle2)
         await session.flush()
 
-        # Add some employees to cycles
+        teams = [
+            "Platform Engineering", "Product Development", "Data Team",
+            "Frontend Squad", "Backend Squad", "QA Team", "DevOps",
+        ]
+        contributions_pool = [
+            "Led the migration of legacy services to microservices architecture.",
+            "Implemented CI/CD pipelines reducing deployment time by 40%.",
+            "Built real-time analytics dashboard for business stakeholders.",
+            "Developed and shipped 3 major product features on schedule.",
+            "Mentored 2 junior developers and conducted code review sessions.",
+            "Optimized database queries resulting in 60% performance improvement.",
+            "Created comprehensive API documentation for partner integrations.",
+            "Designed and implemented event-driven notification system.",
+        ]
+        challenges_pool = [
+            "Adapting to rapidly changing requirements mid-sprint.",
+            "Balancing feature delivery with technical debt reduction.",
+            "Cross-team coordination for shared platform components.",
+            "Learning new technology stack while maintaining delivery pace.",
+        ]
+        objectives_pool = [
+            "Complete AWS Solutions Architect certification by Q3.",
+            "Improve system design skills through weekly practice.",
+            "Lead at least one cross-functional initiative this half.",
+            "Contribute to open-source projects in the domain.",
+            "Develop expertise in distributed systems patterns.",
+            "Improve presentation and stakeholder communication skills.",
+        ]
+        plan_pool = [
+            "Enroll in online course, practice with hands-on labs.",
+            "Attend weekly architecture review sessions, read DDIA.",
+            "Volunteer for upcoming cross-team project, seek mentor.",
+            "Allocate 2 hours weekly for OSS contributions.",
+            "Study Kafka, Redis, and messaging patterns.",
+            "Join Toastmasters, present in team demos monthly.",
+        ]
+
+        h1_participants = []
         for emp in employees[:30]:
+            possible_leads = [e for e in employees if e.id != emp.id]
+            lead = random.choice(possible_leads)
+            assigned_hr = random.choice([hr1, hr2])
+
             p = AppraisalParticipant(
                 cycle_id=cycle1.id,
                 employee_id=emp.id,
+                lead_id=lead.id,
+                assigned_hr_id=assigned_hr.id,
                 status="completed",
+                meeting_time=datetime(2025, 6, random.randint(1, 28),
+                                      random.randint(9, 17), 0, tzinfo=timezone.utc),
             )
             session.add(p)
+            h1_participants.append((p, emp, lead))
+
+        await session.flush()
+
+        for p, emp, lead in h1_participants:
+            sa = SelfAppraisal(
+                participant_id=p.id,
+                team_worked_in=random.choice(teams),
+                contributions=random.choice(contributions_pool),
+                challenges=random.choice(challenges_pool),
+                skills_improved="Python, FastAPI, System Design, Testing",
+                feedback_acted_on="Improved code review turnaround and documentation quality.",
+                additional_responsibilities="Conducted technical interviews, maintained CI pipelines.",
+                future_goals="Grow into a senior/lead role, mentor new joiners.",
+                submitted_at=datetime(2025, 5, random.randint(1, 15), tzinfo=timezone.utc),
+            )
+            session.add(sa)
+
+            for category, items in PERFORMANCE_CATEGORIES.items():
+                for item in items:
+                    rating = PerformanceRating(
+                        participant_id=p.id,
+                        category=category,
+                        item=item,
+                        rating=random.randint(4, 9),
+                        strengths="Demonstrates consistent quality and initiative." if random.random() > 0.5 else None,
+                        improvement_needs="Could improve on time management." if random.random() > 0.7 else None,
+                        submitted_at=datetime(2025, 5, random.randint(16, 28), tzinfo=timezone.utc),
+                    )
+                    session.add(rating)
+
+            for cat in IDP_CATEGORIES:
+                dp = DevelopmentPlan(
+                    participant_id=p.id,
+                    category=cat,
+                    individual_objectives=random.choice(objectives_pool),
+                    development_plan=random.choice(plan_pool),
+                    submitted_at=datetime(2025, 6, random.randint(1, 28), tzinfo=timezone.utc),
+                )
+                session.add(dp)
+
+            remark = AdditionalRemark(
+                participant_id=p.id,
+                appraisee_remarks="Great cycle, learned a lot from the team.",
+                appraiser_remarks=f"{emp.full_name} showed strong growth this half.",
+                special_mentions="Recognized for going above and beyond during production incident." if random.random() > 0.6 else None,
+                submitted_at=datetime(2025, 6, random.randint(1, 28), tzinfo=timezone.utc),
+            )
+            session.add(remark)
 
         for emp in employees[:40]:
             statuses = [
@@ -193,15 +293,28 @@ async def seed():
                 "lead_reviewed",
                 "meeting_scheduled",
             ]
+            chosen_status = random.choice(statuses)
+            possible_leads = [e for e in employees if e.id != emp.id]
+            lead = random.choice(possible_leads) if chosen_status != "pending_self_appraisal" else None
+            assigned_hr = random.choice([hr1, hr2]) if chosen_status == "meeting_scheduled" else None
+            meeting_time = (
+                datetime(2025, 12, random.randint(1, 28),
+                         random.randint(9, 17), 0, tzinfo=timezone.utc)
+                if chosen_status == "meeting_scheduled" else None
+            )
+
             p = AppraisalParticipant(
                 cycle_id=cycle2.id,
                 employee_id=emp.id,
-                status=random.choice(statuses),
+                lead_id=lead.id if lead else None,
+                assigned_hr_id=assigned_hr.id if assigned_hr else None,
+                status=chosen_status,
+                meeting_time=meeting_time,
             )
             session.add(p)
 
         await session.commit()
-        print(f"Created 2 cycles with participants.")
+        print(f"Created 2 cycles with participants and full appraisal data for H1.")
         print()
         print("=== Login credentials (password: mmmm) ===")
         print("Admin:    admin1 / mmmm  (company: KV Technologies)")

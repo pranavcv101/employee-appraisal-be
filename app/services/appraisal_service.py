@@ -40,11 +40,17 @@ class AppraisalService:
         ]
 
     async def get_appraisal_details(self, participant_id: uuid.UUID, current_user: User) -> dict:
-        """Return full appraisal data for employee or assigned lead."""
+        """Return full appraisal data for employee, assigned lead, or assigned HR."""
         participant = await self.appraisal_repo.find_participant_with_details(participant_id)
         if not participant:
             raise HTTPException(status_code=404, detail="Appraisal not found")
-        if participant.employee_id != current_user.id and participant.lead_id != current_user.id:
+        allowed = (
+            participant.employee_id == current_user.id
+            or participant.lead_id == current_user.id
+            or participant.assigned_hr_id == current_user.id
+            or current_user.role in ("hr", "admin")
+        )
+        if not allowed:
             raise HTTPException(status_code=403, detail="Access denied")
 
         result = {
@@ -183,18 +189,27 @@ class AppraisalService:
     async def get_meetings(self, current_user: User) -> list[MeetingResponse]:
         """List scheduled meetings involving the current user."""
         participants = await self.appraisal_repo.find_meetings_for_user(current_user.id)
-        return [
-            MeetingResponse(
-                id=str(p.id),
-                cycle_name=p.cycle.name if p.cycle else "",
-                employee_name=p.employee.full_name if p.employee else "",
-                employee_code=p.employee.employee_id if p.employee else "",
-                lead_name=p.lead.full_name if p.lead else None,
-                meeting_time=p.meeting_time.isoformat() if p.meeting_time else "",
-                status=p.status,
+        results = []
+        for p in participants:
+            hr_name = None
+            if p.assigned_hr_id:
+                hr_user = await self.user_repo.find_by_id(p.assigned_hr_id)
+                hr_name = hr_user.full_name if hr_user else None
+            results.append(
+                MeetingResponse(
+                    id=str(p.id),
+                    cycle_name=p.cycle.name if p.cycle else "",
+                    employee_name=p.employee.full_name if p.employee else "",
+                    employee_code=p.employee.employee_id if p.employee else "",
+                    lead_id=str(p.lead_id) if p.lead_id else None,
+                    lead_name=p.lead.full_name if p.lead else None,
+                    assigned_hr_id=str(p.assigned_hr_id) if p.assigned_hr_id else None,
+                    hr_name=hr_name,
+                    meeting_time=p.meeting_time.isoformat() if p.meeting_time else "",
+                    status=p.status,
+                )
             )
-            for p in participants
-        ]
+        return results
 
     async def complete_meeting(
         self, participant_id: uuid.UUID, request: MeetingCompleteRequest, current_user: User

@@ -91,7 +91,10 @@ class MeetingResponse(BaseModel):
     cycle_name: str
     employee_name: str
     employee_code: str
+    lead_id: str | None = None
     lead_name: str | None = None
+    assigned_hr_id: str | None = None
+    hr_name: str | None = None
     meeting_time: str
     status: str
 

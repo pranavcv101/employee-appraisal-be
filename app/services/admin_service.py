@@ -106,6 +106,35 @@ class AdminService:
             for u in all_users
         ]
 
+    async def get_employee_detail(self, company_id: uuid.UUID, user_id: uuid.UUID) -> dict:
+        user = await self.user_repo.find_by_id(user_id)
+        if user is None or user.company_id != company_id:
+            raise ValueError("Employee not found")
+        return {
+            "id": str(user.id),
+            "username": user.username,
+            "employee_id": user.employee_id,
+            "full_name": user.full_name,
+            "designation": user.designation,
+            "role": user.role,
+            "date_of_joining": user.date_of_joining.isoformat() if user.date_of_joining else None,
+            "skillset": user.skillset,
+            "created_at": user.created_at.isoformat(),
+        }
+
+    async def remove_employee(self, company_id: uuid.UUID, user_id: uuid.UUID) -> None:
+        user = await self.user_repo.find_by_id(user_id)
+        if user is None:
+            raise ValueError("Employee not found")
+        if user.company_id != company_id:
+            raise PermissionError("Cannot remove employee from another company")
+        if user.role == "admin":
+            raise PermissionError("Cannot remove admin user")
+
+        await self.user_repo.delete_by_id(user_id)
+        await self.user_repo.commit()
+        logger.info("Employee removed: %s (company: %s)", user.username, company_id)
+
     async def remove_hr(self, company_id: uuid.UUID, hr_id: uuid.UUID) -> None:
         user = await self.user_repo.find_by_id(hr_id)
         if user is None:

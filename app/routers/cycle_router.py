@@ -7,7 +7,13 @@ from app.models.user import User
 from app.controllers.cycle_controller import CycleController
 from app.controllers.hr_controller import HRController
 from app.repositories.user_repository import UserRepository
-from app.schemas.admin import AddEmployeeRequest, AddEmployeeResponse, EmployeeListResponse
+from app.repositories.cycle_repository import CycleRepository
+from app.schemas.admin import (
+    AddEmployeeRequest,
+    AddEmployeeResponse,
+    EmployeeListResponse,
+    EmployeeDetailResponse,
+)
 from app.services.admin_service import AdminService
 from app.schemas.cycle import (
     CreateCycleRequest,
@@ -24,7 +30,8 @@ router = APIRouter(prefix="/api/hr", tags=["HR"])
 def _get_hr_controller(db: AsyncSession = Depends(get_db)) -> HRController:
     user_repo = UserRepository(db)
     admin_service = AdminService(user_repo)
-    return HRController(admin_service)
+    cycle_repo = CycleRepository(db)
+    return HRController(admin_service, cycle_repo)
 
 
 @router.get("/employees", response_model=EmployeeListResponse)
@@ -42,6 +49,24 @@ async def add_employee(
     controller: HRController = Depends(_get_hr_controller),
 ):
     return await controller.add_employee(request, current_user)
+
+
+@router.get("/employees/{employee_id}", response_model=EmployeeDetailResponse)
+async def get_employee_detail(
+    employee_id: str,
+    current_user: User = Depends(require_role(["hr", "admin"])),
+    controller: HRController = Depends(_get_hr_controller),
+):
+    return await controller.get_employee_detail(employee_id, current_user)
+
+
+@router.delete("/employees/{employee_id}")
+async def remove_employee(
+    employee_id: str,
+    current_user: User = Depends(require_role(["hr", "admin"])),
+    controller: HRController = Depends(_get_hr_controller),
+):
+    return await controller.remove_employee(employee_id, current_user)
 
 
 @router.post("/cycles", response_model=CycleResponse)

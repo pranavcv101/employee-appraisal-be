@@ -116,5 +116,14 @@ class CycleRepository:
             participant.status = "meeting_scheduled"
             await self.db.flush()
 
+    async def find_participants_by_employee(self, employee_id: uuid.UUID) -> list[AppraisalParticipant]:
+        result = await self.db.execute(
+            select(AppraisalParticipant)
+            .options(selectinload(AppraisalParticipant.cycle))
+            .where(AppraisalParticipant.employee_id == employee_id)
+            .order_by(AppraisalParticipant.created_at.desc())
+        )
+        return list(result.scalars().all())
+
     async def commit(self) -> None:
         await self.db.commit()

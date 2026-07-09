@@ -58,3 +58,27 @@ class HRListResponse(BaseModel):
 
 class EmployeeListResponse(BaseModel):
     employees: list[EmployeeItem]
+
+
+class AppraisalHistoryItem(BaseModel):
+    participant_id: str
+    cycle_id: str
+    cycle_name: str
+    period_from: str
+    period_to: str
+    cycle_status: str
+    participant_status: str
+    meeting_time: str | None = None
+
+
+class EmployeeDetailResponse(BaseModel):
+    id: str
+    username: str
+    employee_id: str
+    full_name: str
+    designation: str
+    role: str
+    date_of_joining: str | None = None
+    skillset: str | None = None
+    created_at: str
+    appraisal_history: list[AppraisalHistoryItem]
